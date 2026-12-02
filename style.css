@@ -3363,12 +3363,13 @@ body.page-loaded .catalog-list-back {
 
 /* ========================================
    商品詳細パネル（DETAIL）
-   Viewport-fixed overlay (independent of page scroll)
 ======================================== */
 body.product-detail-open {
     overflow: hidden;
 }
 
+/* The dialog fills the viewport; flexbox centers the actual detail card.
+   This avoids mobile Safari's inconsistent positioning of modal dialogs. */
 .product-detail-panel[hidden] {
     display: none !important;
 }
@@ -3405,6 +3406,7 @@ body.product-detail-open {
 
 .product-detail-content {
     position: relative;
+    flex: 0 1 560px;
     width: min(560px, 100%);
     max-height: min(82vh, 760px);
     max-height: min(82dvh, 760px);
@@ -3421,6 +3423,8 @@ body.product-detail-open {
     transform: scale(0.985);
     transition: opacity 220ms ease, transform 220ms ease;
 }
+
+
 
 .product-detail-panel.is-visible .product-detail-content {
     opacity: 1;
@@ -3441,6 +3445,100 @@ body.product-detail-open {
     font-size: 26px;
     line-height: 1;
     cursor: pointer;
+    transition: background 180ms ease, color 180ms ease;
+}
+
+.product-detail-close:hover {
+    color: #fff;
+    background: #426791;
+}
+
+.product-detail-eyebrow {
+    margin: 0 0 26px;
+    color: #6e8298;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+}
+
+.product-detail-maker {
+    margin: 0 0 10px;
+    color: #426791;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+}
+
+.product-detail-name {
+    margin: 0;
+    color: #20364c;
+    font-size: clamp(25px, 5vw, 36px);
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.product-detail-series {
+    margin: 12px 0 0;
+    color: #6e8298;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+}
+
+.product-detail-rule {
+    height: 1px;
+    margin: 28px 0 20px;
+    background: linear-gradient(90deg, #426791, rgba(66, 103, 145, 0.08));
+}
+
+.product-detail-specs {
+    margin: 0;
+}
+
+.product-detail-specs > div {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 16px;
+    padding: 13px 0;
+    border-bottom: 1px solid rgba(66, 103, 145, 0.12);
+}
+
+.product-detail-specs dt {
+    color: #7b8da0;
+    font-size: 12px;
+}
+
+.product-detail-specs dd {
+    margin: 0;
+    color: #25384b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.product-detail-note {
+    margin: 22px 0 26px;
+    color: #758496;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.product-detail-back {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #426791;
+    color: #426791;
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: color 180ms ease, background 180ms ease;
+}
+
+.product-detail-back:hover {
+    color: #fff;
+    background: #426791;
 }
 
 @media (max-width: 480px) {
@@ -3460,13 +3558,14 @@ body.product-detail-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .product-detail-panel,
+    .product-detail-backdrop,
     .product-detail-content,
     .product-detail-close,
     .product-detail-back {
         transition: none;
     }
 }
+
 
 /* ========================================
    STUDIO PEOPLE / GLOBAL MOTION UPDATE
