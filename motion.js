@@ -9,6 +9,15 @@
         var body = document.body;
         if (!body) return;
 
+        /* The site's own motion setting must disable the motion system entirely. */
+        var motionDisabled = body.classList.contains("sp-reduce-motion") ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        try {
+            var savedSettings = JSON.parse(localStorage.getItem("studioPeople.settings.v1") || "null");
+            if (savedSettings && savedSettings.motion === false) motionDisabled = true;
+        } catch (_) {}
+        if (motionDisabled) return;
+
         body.classList.add("motion-enabled");
 
         /* A slim progress line that tracks page scrolling. */
