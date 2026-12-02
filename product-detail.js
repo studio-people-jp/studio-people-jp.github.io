@@ -7,10 +7,9 @@
     const verifiedWeights = data.verifiedWeights || {};
 
     const panel = document.getElementById("productDetailPanel");
-    const backdrop = document.getElementById("productDetailBackdrop");
     const closeButton = document.getElementById("productDetailClose");
     const backButton = document.getElementById("productDetailBack");
-    if (!panel || !backdrop || !closeButton || !backButton) return;
+    if (!panel || !closeButton || !backButton) return;
 
     // Native modal dialogs enter the browser's top layer and stay centered
     // in the viewport, independent of the page's scroll position.
@@ -79,6 +78,7 @@
         : "文房具";
 
       previousFocus = link;
+      panel.hidden = false;
       panel.showModal();
       panel.setAttribute("aria-hidden", "false");
       document.body.classList.add("product-detail-open");
@@ -105,7 +105,9 @@
 
     closeButton.addEventListener("click", closeDetail);
     backButton.addEventListener("click", closeDetail);
-    backdrop.addEventListener("click", closeDetail);
+    panel.addEventListener("click", function (event) {
+      if (event.target === panel) closeDetail();
+    });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && !panel.hidden) closeDetail();
     });
