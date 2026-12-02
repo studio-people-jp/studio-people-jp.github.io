@@ -12,6 +12,10 @@
     const backButton = document.getElementById("productDetailBack");
     if (!panel || !backdrop || !closeButton || !backButton) return;
 
+    // Keep the dialog directly under body so fixed positioning is always
+    // relative to the viewport, not to a transformed page section.
+    document.body.append(backdrop, panel);
+
     const nameField = document.getElementById("productDetailName");
     const makerField = document.getElementById("productDetailMaker");
     const makerValue = document.getElementById("productDetailMakerValue");
