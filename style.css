@@ -4964,3 +4964,150 @@ body[data-sp-theme="koji-orange"] button:focus-visible {
     --sp-preview-accent: #F6A23A;
     --sp-preview-surface: #FFF1D9;
 }
+
+
+/* ========================================
+   DETAIL CARD / COMPLETE COMPONENT DESIGN
+   Theme-aware internal layout
+======================================== */
+.product-detail-content {
+    --detail-accent: var(--sp-accent, #426791);
+    --detail-accent-strong: var(--sp-accent-strong, #315878);
+    --detail-text: var(--sp-text, #25384b);
+    --detail-muted: color-mix(in srgb, var(--detail-text) 66%, transparent);
+    --detail-line: var(--sp-line, rgba(66,103,145,.22));
+    --detail-soft: var(--sp-soft, #edf3f8);
+    color: var(--detail-text) !important;
+    background: var(--sp-panel, rgba(255,255,255,.97)) !important;
+    border: 1px solid var(--detail-line);
+    box-sizing: border-box;
+}
+.product-detail-content .product-detail-close {
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    color: var(--detail-accent-strong) !important;
+    background: var(--detail-soft) !important;
+    border-color: var(--detail-line) !important;
+    transition: background .2s ease, transform .2s ease;
+}
+.product-detail-content .product-detail-close:hover {
+    background: var(--detail-line) !important;
+    transform: rotate(90deg);
+}
+.product-detail-eyebrow {
+    margin: 0 48px 18px 0;
+    color: var(--detail-accent) !important;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .2em;
+    line-height: 1.6;
+}
+.product-detail-maker {
+    margin: 0 0 8px;
+    color: var(--detail-muted) !important;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .16em;
+}
+.product-detail-content .product-detail-name {
+    margin: 0;
+    color: var(--detail-text) !important;
+    font-size: clamp(25px, 5vw, 36px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: .015em;
+    overflow-wrap: anywhere;
+}
+.product-detail-series {
+    margin: 10px 0 0;
+    color: var(--detail-muted) !important;
+    font-size: 13px;
+    line-height: 1.7;
+}
+.product-detail-rule {
+    width: 100%;
+    height: 1px;
+    margin: 25px 0 20px;
+    background: linear-gradient(90deg, var(--detail-accent), var(--detail-line) 72%, transparent);
+}
+.product-detail-specs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin: 0;
+}
+.product-detail-specs > div {
+    display: grid;
+    grid-template-columns: minmax(92px,  .34fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--detail-line);
+}
+.product-detail-specs dt {
+    margin: 0;
+    color: var(--detail-muted) !important;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+}
+.product-detail-specs dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--detail-text) !important;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+.product-detail-specs a {
+    color: var(--detail-accent-strong) !important;
+    text-decoration: underline;
+    text-decoration-color: var(--detail-line);
+    text-underline-offset: 3px;
+}
+.product-detail-specs a:hover {
+    text-decoration-color: currentColor;
+}
+.product-detail-note {
+    margin: 20px 0 0;
+    padding: 13px 15px;
+    color: var(--detail-muted) !important;
+    background: var(--detail-soft);
+    border-left: 2px solid var(--detail-accent);
+    font-size: 11px;
+    line-height: 1.8;
+}
+.product-detail-content .product-detail-back {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    margin-top: 22px;
+    padding: 14px 17px;
+    color: var(--detail-accent-strong) !important;
+    background: transparent !important;
+    border: 1px solid var(--detail-line);
+    border-radius: 12px;
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: color .2s ease, background .2s ease, border-color .2s ease;
+}
+.product-detail-content .product-detail-back:hover {
+    color: var(--detail-text) !important;
+    background: var(--detail-soft) !important;
+    border-color: var(--detail-accent);
+}
+@media (max-width: 480px) {
+    .product-detail-eyebrow { font-size: 9px; margin-bottom: 15px; }
+    .product-detail-specs > div { grid-template-columns: 78px minmax(0,1fr); gap: 12px; }
+    .product-detail-specs dt { font-size: 10px; }
+    .product-detail-specs dd { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .product-detail-content .product-detail-close,
+    .product-detail-content .product-detail-back { transition: none; }
+}
