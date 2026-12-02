@@ -7,9 +7,10 @@
     const verifiedWeights = data.verifiedWeights || {};
 
     const panel = document.getElementById("productDetailPanel");
+    const content = panel && panel.querySelector(".product-detail-content");
     const closeButton = document.getElementById("productDetailClose");
     const backButton = document.getElementById("productDetailBack");
-    if (!panel || !closeButton || !backButton) return;
+    if (!panel || !content || !closeButton || !backButton) return;
 
     // Native modal dialogs enter the browser's top layer and stay centered
     // in the viewport, independent of the page's scroll position.
@@ -83,13 +84,13 @@
       panel.setAttribute("aria-hidden", "false");
       document.body.classList.add("product-detail-open");
       requestAnimationFrame(function () {
-        panel.classList.add("is-open");
+        content.classList.add("is-open");
         closeButton.focus();
       });
     }
 
     function closeDetail() {
-      panel.classList.remove("is-open");
+      content.classList.remove("is-open");
       panel.setAttribute("aria-hidden", "true");
       document.body.classList.remove("product-detail-open");
       panel.close();
