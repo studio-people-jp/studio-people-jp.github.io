@@ -12,8 +12,8 @@
     const backButton = document.getElementById("productDetailBack");
     if (!panel || !content || !closeButton || !backButton) return;
 
-    // Native modal dialogs enter the browser's top layer and stay centered
-    // in the viewport, independent of the page's scroll position.
+    // Keep the overlay directly under body so it is independent of
+    // transformed/animated catalog sections and the current scroll offset.
     document.body.append(panel);
 
     const nameField = document.getElementById("productDetailName");
@@ -80,20 +80,19 @@
 
       previousFocus = link;
       panel.hidden = false;
-      panel.showModal();
       panel.setAttribute("aria-hidden", "false");
       document.body.classList.add("product-detail-open");
       requestAnimationFrame(function () {
-        content.classList.add("is-open");
+        panel.classList.add("is-visible");
         closeButton.focus();
       });
     }
 
     function closeDetail() {
-      content.classList.remove("is-open");
+      panel.classList.remove("is-visible");
       panel.setAttribute("aria-hidden", "true");
       document.body.classList.remove("product-detail-open");
-      panel.close();
+      panel.hidden = true;
       if (previousFocus) previousFocus.focus();
     }
 
