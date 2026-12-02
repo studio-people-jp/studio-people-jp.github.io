@@ -195,6 +195,10 @@
         document.head.appendChild(arcticGlassStylesheet);
       }
       document.body.classList.toggle("sp-reduce-motion", !settings.motion);
+      if (!settings.motion) {
+        document.body.classList.remove("motion-enabled");
+        document.querySelectorAll(".scroll-progress").forEach(function (item) { item.remove(); });
+      }
 
       /* Off means no animation or transition, not an almost-instant transition. */
       let reduceMotionStyle = document.getElementById("spReduceMotionStyle");
