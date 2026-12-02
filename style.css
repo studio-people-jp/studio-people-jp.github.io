@@ -3368,31 +3368,14 @@ body.product-detail-open {
     overflow: hidden;
 }
 
-.product-detail-backdrop[hidden],
 .product-detail-panel[hidden] {
     display: none !important;
 }
 
-.product-detail-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10010;
-    background: rgba(16, 29, 43, 0.42);
-    opacity: 0;
-    transition: opacity 220ms ease;
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-}
-
-.product-detail-backdrop.is-open {
-    opacity: 1;
-}
-
 .product-detail-panel {
     position: fixed;
-    z-index: 10011;
-    top: 50%;
-    left: 50%;
+    inset: 0;
+    margin: auto;
     width: min(560px, calc(100% - 32px));
     max-height: min(82vh, 760px);
     overflow-y: auto;
@@ -3403,13 +3386,19 @@ body.product-detail-open {
     border-radius: 24px;
     box-shadow: 0 24px 80px rgba(13, 32, 52, 0.22);
     opacity: 0;
-    transform: translate(-50%, -47%) scale(0.985);
+    transform: scale(0.985);
     transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.product-detail-panel::backdrop {
+    background: rgba(16, 29, 43, 0.42);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
 }
 
 .product-detail-panel.is-open {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: scale(1);
 }
 
 .product-detail-close {
