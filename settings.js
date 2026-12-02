@@ -195,6 +195,26 @@
         document.head.appendChild(arcticGlassStylesheet);
       }
       document.body.classList.toggle("sp-reduce-motion", !settings.motion);
+
+      /* Off means no animation or transition, not an almost-instant transition. */
+      let reduceMotionStyle = document.getElementById("spReduceMotionStyle");
+      if (!reduceMotionStyle) {
+        reduceMotionStyle = document.createElement("style");
+        reduceMotionStyle.id = "spReduceMotionStyle";
+        document.head.appendChild(reduceMotionStyle);
+      }
+      reduceMotionStyle.textContent = settings.motion ? "" : [
+        "body.sp-reduce-motion *, body.sp-reduce-motion *::before, body.sp-reduce-motion *::after {",
+        "  animation: none !important;",
+        "  transition: none !important;",
+        "  scroll-behavior: auto !important;",
+        "}",
+        "body.sp-reduce-motion .motion-reveal, body.sp-reduce-motion .motion-reveal.is-visible {",
+        "  opacity: 1 !important;",
+        "  transform: none !important;",
+        "}"
+      ].join("\\n");
+
       themeButtons.forEach(function (button) {
         button.setAttribute("aria-pressed", String(button.dataset.spThemeChoice === settings.theme));
       });
