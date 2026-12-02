@@ -12,9 +12,9 @@
     const backButton = document.getElementById("productDetailBack");
     if (!panel || !backdrop || !closeButton || !backButton) return;
 
-    // Keep the dialog directly under body so fixed positioning is always
-    // relative to the viewport, not to a transformed page section.
-    document.body.append(backdrop, panel);
+    // Native modal dialogs enter the browser's top layer and stay centered
+    // in the viewport, independent of the page's scroll position.
+    document.body.append(panel);
 
     const nameField = document.getElementById("productDetailName");
     const makerField = document.getElementById("productDetailMaker");
@@ -79,27 +79,21 @@
         : "文房具";
 
       previousFocus = link;
-      panel.hidden = false;
-      backdrop.hidden = false;
+      panel.showModal();
       panel.setAttribute("aria-hidden", "false");
       document.body.classList.add("product-detail-open");
       requestAnimationFrame(function () {
         panel.classList.add("is-open");
-        backdrop.classList.add("is-open");
         closeButton.focus();
       });
     }
 
     function closeDetail() {
       panel.classList.remove("is-open");
-      backdrop.classList.remove("is-open");
       panel.setAttribute("aria-hidden", "true");
       document.body.classList.remove("product-detail-open");
-      window.setTimeout(function () {
-        panel.hidden = true;
-        backdrop.hidden = true;
-        if (previousFocus) previousFocus.focus();
-      }, 220);
+      panel.close();
+      if (previousFocus) previousFocus.focus();
     }
 
     document.querySelectorAll(".stationery-card-link").forEach(function (link) {
