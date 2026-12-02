@@ -3374,8 +3374,11 @@ body.product-detail-open {
 
 .product-detail-panel {
     position: fixed;
-    inset: 0;
-    margin: auto;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    margin: 0;
     width: min(560px, calc(100% - 32px));
     max-height: min(82vh, 760px);
     overflow-y: auto;
@@ -3386,7 +3389,7 @@ body.product-detail-open {
     border-radius: 24px;
     box-shadow: 0 24px 80px rgba(13, 32, 52, 0.22);
     opacity: 0;
-    transform: scale(0.985);
+    transform: translate(-50%, -50%) scale(0.985);
     transition: opacity 220ms ease, transform 220ms ease;
 }
 
@@ -3398,7 +3401,7 @@ body.product-detail-open {
 
 .product-detail-panel.is-open {
     opacity: 1;
-    transform: scale(1);
+    transform: translate(-50%, -50%) scale(1);
 }
 
 .product-detail-close {
