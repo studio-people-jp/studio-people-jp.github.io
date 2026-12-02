@@ -1369,11 +1369,9 @@
          商品詳細パネル（DETAIL）
     ======================================== -->
     <div class="product-detail-backdrop" id="productDetailBackdrop" hidden></div>
-    <section
+    <dialog
         class="product-detail-panel"
         id="productDetailPanel"
-        role="dialog"
-        aria-modal="true"
         aria-labelledby="productDetailName"
         aria-hidden="true"
         hidden
@@ -1416,7 +1414,7 @@
         </dl>
         <p class="product-detail-note">製品の仕様や特徴は、確認できた情報から順次追加していきます。</p>
         <button class="product-detail-back" id="productDetailBack" type="button">一覧に戻る <span>↗</span></button>
-    </section>
+    </dialog>
 
     <footer class="site-footer">
     <div class="footer-socials" aria-label="公式SNS">
@@ -1860,7 +1858,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 <script src="motion.js?v=1"></script>
     <script src="menu.js?v=1"></script>
-    <script src="product-detail.js?v=2"></script>
+    <script src="product-detail.js?v=3"></script>
     <script src="settings.js?v=global-search-2"></script>
 
 <script src="page-transition.js?v=1"></script>
