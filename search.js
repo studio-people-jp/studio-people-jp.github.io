@@ -34,6 +34,7 @@
     { path: root + "23.html", type: isEnglish ? "ARTICLE" : "記事", title: isEnglish ? "November 29 stationery news" : "11月29日の文房具ニュース" },
     { path: root + "24.html", type: isEnglish ? "ARTICLE" : "記事", title: isEnglish ? "December 1 stationery news" : "12月1日の文房具ニュース" },
     { path: root + "25.html", type: isEnglish ? "ARTICLE" : "記事", title: isEnglish ? "December 2 stationery news" : "12月2日の文房具ニュース" },
+    { path: root + "26.html", type: isEnglish ? "ARTICLE" : "記事", title: isEnglish ? "December 3 stationery news" : "12月3日の文房具ニュース" },
   ];
 
   async function getSearchPages() {
