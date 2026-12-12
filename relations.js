@@ -97,6 +97,7 @@
     const backButton = document.getElementById("productDetailBack");
     if (!panel || !content || !closeButton || !backButton) return;
     let activeId = null;
+    products.forEach(findCard);
 
     function clearQuery() {
       const url = new URL(location.href);
