@@ -151,9 +151,83 @@ function inspectPage(html, pageUrl, status) {
   };
 }
 
+
+function dashboardHtml() {
+  return `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>STUDIO PEOPLE INTELLIGENCE</title>
+<style>
+:root{color-scheme:dark}body{margin:0;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#101b2b;color:#eef4fb}
+main{max-width:720px;margin:32px auto}h1{font-size:24px}p{line-height:1.7;color:#c4d2e2}
+section{background:#1a2a40;border:1px solid #38506b;border-radius:14px;padding:18px;margin:18px 0}
+label{display:block;margin-bottom:8px}input{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid #607b98;background:#0d1725;color:white}
+button{margin:12px 8px 0 0;padding:11px 16px;border:0;border-radius:8px;background:#d8b66c;color:#182437;font-weight:700}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1420;padding:14px;border-radius:8px;min-height:60px}
+.small{font-size:13px;color:#aebfd1}
+</style>
+</head>
+<body><main>
+<h1>STUDIO PEOPLE INTELLIGENCE</h1>
+<p>サイト診断の保存と履歴確認を行います。サイト本体やGitHubのファイルは変更しません。</p>
+<section>
+<label for="secret">CRON_SECRET</label>
+<input id="secret" type="password" autocomplete="off" placeholder="Cloudflareに登録したSecret">
+<p class="small">入力したSecretはこの画面内でのみ使用し、保存しません。チャットには送らないでください。</p>
+<button id="save" type="button">診断して履歴に保存</button>
+<button id="history" type="button">履歴を更新</button>
+</section>
+<section><strong>実行結果</strong><pre id="result">待機中</pre></section>
+<script>
+const secret=document.getElementById("secret");
+const result=document.getElementById("result");
+const save=document.getElementById("save");
+const historyButton=document.getElementById("history");
+save.addEventListener("click",async()=>{
+ const value=secret.value.trim();
+ if(!value){result.textContent="CRON_SECRETを入力してください。";return;}
+ save.disabled=true;result.textContent="診断を実行中...";
+ try{
+  const response=await fetch("/snapshot",{method:"POST",headers:{Authorization:"Bearer "+value}});
+  const data=await response.json();
+  result.textContent=JSON.stringify(data,null,2);
+  if(response.ok) await loadHistory();
+ }catch(error){result.textContent="通信エラー: "+error.message;}
+ finally{save.disabled=false;}
+});
+async function loadHistory(){
+ historyButton.disabled=true;
+ try{
+  const response=await fetch("/history",{cache:"no-store"});
+  const data=await response.json();
+  result.textContent=JSON.stringify(data,null,2);
+ }catch(error){result.textContent="履歴取得エラー: "+error.message;}
+ finally{historyButton.disabled=false;}
+}
+historyButton.addEventListener("click",loadHistory);
+</script>
+</main></body></html>`;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/dashboard") {
+      if (request.method !== "GET") return json({ ok: false, error: "method_not_allowed" }, 405);
+      return new Response(dashboardHtml(), {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "X-Frame-Options": "DENY"
+        }
+      });
+    }
 
     if (url.pathname === "/snapshot") {
       if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
