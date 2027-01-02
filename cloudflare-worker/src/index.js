@@ -152,8 +152,74 @@ function inspectPage(html, pageUrl, status) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/snapshot") {
+      if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+      if (!env?.CRON_SECRET) return json({ ok: false, error: "cron_secret_not_configured" }, 503);
+      if (request.headers.get("Authorization") !== `Bearer ${env.CRON_SECRET}`) {
+        return json({ ok: false, error: "unauthorized" }, 401);
+      }
+      if (!env.REPORTS_KV) return json({ ok: false, error: "reports_kv_not_configured" }, 503);
+      try {
+        const crawlResponse = await fetch(new URL("/crawl", url.origin), {
+          method: "GET",
+          headers: { Accept: "application/json" }
+        });
+        const report = await crawlResponse.json();
+        if (!crawlResponse.ok || !report.ok) {
+          return json({ ok: false, error: "crawl_failed", detail: report }, 502);
+        }
+        const generatedAt = report.generatedAt || new Date().toISOString();
+        const key = `snapshot:${Date.now().toString().padStart(13, "0")}`;
+        const snapshot = {
+          snapshotId: key,
+          generatedAt,
+          pagesInspected: report.pagesInspected,
+          summary: report.summary,
+          findings: report.findings,
+          pages: report.pages
+        };
+        await env.REPORTS_KV.put(key, JSON.stringify(snapshot), { expirationTtl: 7776000 });
+        return json({
+          ok: true,
+          service: "studio-people-intelligence",
+          mode: "report-snapshot-saved",
+          snapshotId: key,
+          generatedAt,
+          retentionDays: 90,
+          summary: report.summary
+        });
+      } catch (error) {
+        return json({ ok: false, error: "snapshot_failed", detail: error instanceof Error ? error.message : "Unknown error" }, 502);
+      }
+    }
+
+    if (url.pathname === "/history") {
+      if (request.method !== "GET") return json({ ok: false, error: "method_not_allowed" }, 405);
+      if (!env?.REPORTS_KV) return json({ ok: false, error: "reports_kv_not_configured" }, 503);
+      try {
+        const listed = await env.REPORTS_KV.list({ prefix: "snapshot:", limit: 30 });
+        const keys = listed.keys.sort((a, b) => b.name.localeCompare(a.name));
+        const snapshots = [];
+        for (const item of keys) {
+          const snapshot = await env.REPORTS_KV.get(item.name, "json");
+          if (snapshot) snapshots.push(snapshot);
+        }
+        return json({
+          ok: true,
+          service: "studio-people-intelligence",
+          mode: "report-history",
+          count: snapshots.length,
+          retentionDays: 90,
+          snapshots
+        });
+      } catch (error) {
+        return json({ ok: false, error: "history_read_failed", detail: error instanceof Error ? error.message : "Unknown error" }, 502);
+      }
+    }
+
     if (request.method !== "GET") return json({ ok: false, error: "method_not_allowed" }, 405);
 
     if (url.pathname === "/health") {
@@ -357,6 +423,6 @@ export default {
       }
     }
 
-    return json({ service: "studio-people-intelligence", status: "running", endpoints: ["/health", "/inspect", "/report", "/crawl"], message: "Read-only inspection: /inspect; improvement report: /report; same-origin page crawl: /crawl." });
+    return json({ service: "studio-people-intelligence", status: "running", endpoints: ["/health", "/inspect", "/report", "/crawl", "/snapshot", "/history"], message: "Read-only inspection: /inspect; improvement report: /report; same-origin page crawl: /crawl; authenticated report snapshot: POST /snapshot; report history: /history." });
   }
 };
