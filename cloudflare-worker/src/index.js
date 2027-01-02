@@ -61,9 +61,16 @@ export default {
           text: cleanText(match[1], 100), href: getAttr(match[0], "href"),
           hasAccessibleName: Boolean(cleanText(match[1]) || getAttr(match[0], "aria-label") || getAttr(match[0], "title"))
         }));
-        const images = collect(html, /<img\b[^>]*>/gi, match => ({
-          alt: getAttr(match[0], "alt"), src: getAttr(match[0], "src"), hasAlt: getAttr(match[0], "alt") !== null
-        }));
+        const images = collect(html, /<img\b[^>]*>/gi, match => {
+          const src = getAttr(match[0], "src");
+          return {
+            alt: getAttr(match[0], "alt"),
+            srcType: !src ? "missing" : src.startsWith("data:") ? "data-uri" : "url",
+            srcPreview: src && !src.startsWith("data:") ? src.slice(0, 240) : null,
+            srcLength: src ? src.length : 0,
+            hasAlt: getAttr(match[0], "alt") !== null
+          };
+        });
         const stylesheets = collect(html, /<link\b[^>]*>/gi, match => (getAttr(match[0], "rel") || "").toLowerCase() === "stylesheet" ? getAttr(match[0], "href") : null).filter(Boolean);
         const h1Count = headings.filter(item => item.level === 1).length;
         const missingAltCount = images.filter(item => !item.hasAlt).length;
@@ -79,7 +86,12 @@ export default {
           ok: true, service: "studio-people-intelligence", mode: "read-only-site-inspection", inspectedAt: new Date().toISOString(),
           site: {
             requestedUrl: SITE_URL, finalUrl: response.url || SITE_URL, httpStatus: response.status, contentType,
-            language: languageMatch ? languageMatch[1] : null, title: titleMatch ? cleanText(titleMatch[1]) : null,
+            language: languageMatch ? languageMatch[1] : null,
+            encoding: {
+              responseCharset: (contentType.match(/charset=([^;]+)/i) || [])[1] || null,
+              htmlMetaCharset: (html.match(/<meta\b[^>]*charset\s*=\s*["']?([^\s"'/>]+)/i) || [])[1] || null
+            },
+            title: titleMatch ? cleanText(titleMatch[1]) : null,
             description: description ? cleanText(description) : null, htmlBytes: new TextEncoder().encode(html).length,
             counts: { headings: countMatches(html, /<h[1-6]\b/gi), links: countMatches(html, /<a\b/gi), images: countMatches(html, /<img\b/gi), forms: countMatches(html, /<form\b/gi), scripts: countMatches(html, /<script\b/gi), stylesheets: stylesheets.length }
           },
