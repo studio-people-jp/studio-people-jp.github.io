@@ -95,8 +95,8 @@ export default {
             diagnostics: {
               expectedJapaneseTextPresent: html.includes("文房具を、"),
               expectedHeroTextPresent: html.includes("ちょっと深く。"),
-              firstH1RawText: (html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1\\s*>/i) || [])[1]?.slice(0, 300) || null,
-              firstH1CleanText: (html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1\\s*>/i) || [])[1] ? cleanText((html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1\\s*>/i) || [])[1], 180) : null,
+              firstH1RawText: (html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1]?.slice(0, 300) || null,
+              firstH1CleanText: (html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1] ? cleanText((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1], 180) : null,
               mojibakePatternPresent: /譁|縺|繧|蜈ｷ/.test(html),
               responseEtag: response.headers.get("etag"),
               responseLastModified: response.headers.get("last-modified"),
