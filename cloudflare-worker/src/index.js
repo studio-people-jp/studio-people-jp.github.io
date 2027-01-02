@@ -164,7 +164,7 @@ export default {
           return json({ ok: false, target: root.toString(), httpStatus: homeResponse.status, error: "homepage_fetch_failed" }, 502);
         }
         const homeHtml = await homeResponse.text();
-        const discovered = collect(homeHtml, /<a\\b[^>]*>/gi, match => getAttr(match[0], "href"))
+        const discovered = collect(homeHtml, /<a\b[^>]*>/gi, match => getAttr(match[0], "href"))
           .filter(Boolean)
           .map(href => {
             try {
