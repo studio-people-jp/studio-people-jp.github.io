@@ -1,0 +1,4 @@
+name = "studio-people-intelligence"
+main = "src/index.js"
+compatibility_date = "2027-01-02"
+workers_dev = true
