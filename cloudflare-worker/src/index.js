@@ -119,6 +119,31 @@ function buildImprovementReport(html, inspectedAt) {
   };
 }
 
+function inspectPage(html, pageUrl, status) {
+  const titleMatch = html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i);
+  const descriptionMatch = html.match(/<meta\\b(?=[^>]*\\bname\\s*=\\s*["']description["'])[^>]*>/i);
+  const headings = collect(html, /<h([1-6])\\b[^>]*>([\\s\\S]*?)<\\/h\\1\\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 120) }));
+  const images = collect(html, /<img\\b[^>]*>/gi, match => ({ alt: getAttr(match[0], "alt"), hasAlt: getAttr(match[0], "alt") !== null }));
+  const links = collect(html, /<a\\b[^>]*>([\\s\\S]*?)<\\/a\\s*>/gi, match => ({
+    text: cleanText(match[1], 80),
+    href: getAttr(match[0], "href"),
+    hasAccessibleName: Boolean(cleanText(match[1]) || getAttr(match[0], "aria-label") || getAttr(match[0], "title"))
+  }));
+  return {
+    url: pageUrl,
+    httpStatus: status,
+    title: titleMatch ? cleanText(titleMatch[1], 160) : null,
+    metaDescriptionPresent: Boolean(descriptionMatch && getAttr(descriptionMatch[0], "content")),
+    h1Count: headings.filter(item => item.level === 1).length,
+    headings,
+    imageCount: images.length,
+    imagesMissingAlt: images.filter(item => !item.hasAlt).length,
+    linkCount: links.length,
+    linksWithoutAccessibleName: links.filter(item => !item.hasAccessibleName).length,
+    internalLinks: links.map(item => item.href).filter(Boolean)
+  };
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -126,6 +151,112 @@ export default {
 
     if (url.pathname === "/health") {
       return json({ ok: true, service: "studio-people-intelligence", mode: "read-only-site-inspection", timestamp: new Date().toISOString() });
+    }
+
+    if (url.pathname === "/crawl") {
+      try {
+        const root = new URL(SITE_URL);
+        const homeResponse = await fetch(root.toString(), {
+          method: "GET", redirect: "manual", headers: { Accept: "text/html" }, signal: AbortSignal.timeout(10000)
+        });
+        const homeType = homeResponse.headers.get("content-type") || "";
+        if (!homeResponse.ok || !homeType.includes("text/html")) {
+          return json({ ok: false, target: root.toString(), httpStatus: homeResponse.status, error: "homepage_fetch_failed" }, 502);
+        }
+        const homeHtml = await homeResponse.text();
+        const discovered = collect(homeHtml, /<a\\b[^>]*>/gi, match => getAttr(match[0], "href"))
+          .filter(Boolean)
+          .map(href => {
+            try {
+              const target = new URL(href, root);
+              if (target.origin !== root.origin || !["http:", "https:"].includes(target.protocol)) return null;
+              target.hash = "";
+              target.search = "";
+              return target.toString();
+            } catch { return null; }
+          })
+          .filter(Boolean);
+        const targets = [root.toString(), ...new Set(discovered)].slice(0, 12);
+        const pages = [];
+        for (const target of targets) {
+          try {
+            const response = target === root.toString() ? homeResponse : await fetch(target, {
+              method: "GET", redirect: "manual", headers: { Accept: "text/html" }, signal: AbortSignal.timeout(8000)
+            });
+            const type = response.headers.get("content-type") || "";
+            if (!response.ok || !type.includes("text/html")) {
+              pages.push({ url: target, httpStatus: response.status, error: !response.ok ? "http_error" : "not_html" });
+              continue;
+            }
+            const html = target === root.toString() ? homeHtml : await response.text();
+            pages.push(inspectPage(html, target, response.status));
+          } catch (error) {
+            pages.push({ url: target, error: error instanceof Error ? error.message : "fetch_failed" });
+          }
+        }
+        const findings = [];
+        for (const page of pages) {
+          if (page.error) findings.push({
+            id: "CRAWL-HTTP",
+            priority: "P2",
+            url: page.url,
+            title: "Page could not be inspected",
+            evidence: page.error,
+            recommendation: "Check that the internal link is valid and that the page responds with HTML."
+          });
+          if (page.httpStatus === 200 && !page.metaDescriptionPresent) findings.push({
+            id: "SEO-DESC",
+            priority: "P2",
+            url: page.url,
+            title: "Meta description is missing",
+            evidence: "No non-empty meta description was detected.",
+            recommendation: "Add a concise, page-specific description that accurately summarizes this page."
+          });
+          if (page.httpStatus === 200 && page.h1Count === 0) findings.push({
+            id: "STRUCT-H1",
+            priority: "P2",
+            url: page.url,
+            title: "No H1 heading found",
+            evidence: "No H1 element was detected.",
+            recommendation: "Review the page heading hierarchy and add a primary heading if appropriate."
+          });
+          if (page.httpStatus === 200 && page.imagesMissingAlt > 0) findings.push({
+            id: "A11Y-ALT",
+            priority: "P2",
+            url: page.url,
+            title: "Images without alt attributes",
+            evidence: `${page.imagesMissingAlt} of ${page.imageCount} images lack an alt attribute.`,
+            recommendation: "Add meaningful alt text to informative images; use empty alt text for decorative images."
+          });
+          if (page.httpStatus === 200 && page.linksWithoutAccessibleName > 0) findings.push({
+            id: "A11Y-LINK",
+            priority: "P2",
+            url: page.url,
+            title: "Links without accessible names",
+            evidence: `${page.linksWithoutAccessibleName} of ${page.linkCount} links lack a detectable accessible name.`,
+            recommendation: "Give each link a concise accessible name."
+          });
+        }
+        return json({
+          ok: true,
+          service: "studio-people-intelligence",
+          mode: "read-only-multi-page-crawl",
+          generatedAt: new Date().toISOString(),
+          pagesInspected: pages.length,
+          pageLimit: 12,
+          scope: "Homepage and up to 11 unique same-origin links found on the homepage. No recursive crawling.",
+          summary: {
+            pagesOk: pages.filter(page => page.httpStatus === 200 && !page.error).length,
+            pagesWithErrors: pages.filter(page => Boolean(page.error) || (page.httpStatus && page.httpStatus >= 400)).length,
+            findingCount: findings.length
+          },
+          pages: pages.map(({ internalLinks, ...page }) => page),
+          findings,
+          safety: { repositoryRead: false, repositoryWrite: false, siteWrite: false, aiAnalysis: false }
+        });
+      } catch (error) {
+        return json({ ok: false, error: "crawl_failed", detail: error instanceof Error ? error.message : "Unknown error" }, 502);
+      }
     }
 
     if (url.pathname === "/report") {
@@ -217,6 +348,6 @@ export default {
       }
     }
 
-    return json({ service: "studio-people-intelligence", status: "running", endpoints: ["/health", "/inspect", "/report"], message: "Read-only inspection is available at /inspect; prioritized improvement reports are available at /report." });
+    return json({ service: "studio-people-intelligence", status: "running", endpoints: ["/health", "/inspect", "/report", "/crawl"], message: "Read-only inspection: /inspect; improvement report: /report; same-origin page crawl: /crawl." });
   }
 };
