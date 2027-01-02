@@ -97,6 +97,7 @@ export default {
               expectedHeroTextPresent: html.includes("ちょっと深く。"),
               firstH1RawText: (html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1]?.slice(0, 300) || null,
               firstH1CodePoints: Array.from(cleanText((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1] || "", 180)).map(char => char.codePointAt(0)),
+              firstH1UnicodeEscaped: Array.from(cleanText((html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1\\s*>/i) || [])[1] || "", 180)).map(char => "\\u{" + char.codePointAt(0).toString(16) + "}").join(""),
               firstH1Utf8Hex: Array.from(new TextEncoder().encode(cleanText((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1] || "", 180))).map(byte => byte.toString(16).padStart(2, "0")).join(" "),
               firstH1CleanText: (html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1] ? cleanText((html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i) || [])[1], 180) : null,
               mojibakePatternPresent: /譁|縺|繧|蜈ｷ/.test(html),
