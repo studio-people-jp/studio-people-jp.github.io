@@ -120,11 +120,11 @@ function buildImprovementReport(html, inspectedAt) {
 }
 
 function inspectPage(html, pageUrl, status) {
-  const titleMatch = html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i);
-  const descriptionMatch = html.match(/<meta\\b(?=[^>]*\\bname\\s*=\\s*["']description["'])[^>]*>/i);
-  const headings = collect(html, /<h([1-6])\\b[^>]*>([\\s\\S]*?)<\\/h\\1\\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 120) }));
-  const images = collect(html, /<img\\b[^>]*>/gi, match => ({ alt: getAttr(match[0], "alt"), hasAlt: getAttr(match[0], "alt") !== null }));
-  const links = collect(html, /<a\\b[^>]*>([\\s\\S]*?)<\\/a\\s*>/gi, match => ({
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const descriptionMatch = html.match(/<meta\b(?=[^>]*\bname\s*=\s*["']description["'])[^>]*>/i);
+  const headings = collect(html, /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 120) }));
+  const images = collect(html, /<img\b[^>]*>/gi, match => ({ alt: getAttr(match[0], "alt"), hasAlt: getAttr(match[0], "alt") !== null }));
+  const links = collect(html, /<a\b[^>]*>([\s\S]*?)<\/a\s*>/gi, match => ({
     text: cleanText(match[1], 80),
     href: getAttr(match[0], "href"),
     hasAccessibleName: Boolean(cleanText(match[1]) || getAttr(match[0], "aria-label") || getAttr(match[0], "title"))
