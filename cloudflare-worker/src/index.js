@@ -172,6 +172,8 @@ export default {
               if (target.origin !== root.origin || !["http:", "https:"].includes(target.protocol)) return null;
               target.hash = "";
               target.search = "";
+              // GitHub Pages serves "/" and "/index.html" as the same homepage.
+              if (target.pathname === "/index.html") target.pathname = "/";
               return target.toString();
             } catch { return null; }
           })
