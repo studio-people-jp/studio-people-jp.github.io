@@ -12,13 +12,13 @@ function decodeEntities(value) {
 }
 
 function cleanText(value, limit = 240) {
-  return decodeEntities(value.replace(/<script\\b[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style\\b[\\s\\S]*?<\\/style>/gi, " ")
-    .replace(/<[^>]*>/g, " ")).replace(/\\s+/g, " ").trim().slice(0, limit);
+  return decodeEntities(value.replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim().slice(0, limit);
 }
 
 function getAttr(tag, name) {
-  const match = tag.match(new RegExp("\\\\b" + name + "\\\\s*=\\\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\\\s>]+))", "i"));
+  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i"));
   return match ? decodeEntities(match[1] ?? match[2] ?? match[3] ?? "") : null;
 }
 
@@ -50,21 +50,21 @@ export default {
         if (!contentType.includes("text/html")) return json({ ok: false, target: SITE_URL, contentType, error: "unexpected_content_type" }, 502);
 
         const html = await response.text();
-        const titleMatch = html.match(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i);
-        const metaTags = collect(html, /<meta\\b[^>]*>/gi, match => ({
+        const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+        const metaTags = collect(html, /<meta\b[^>]*>/gi, match => ({
           name: getAttr(match[0], "name"), property: getAttr(match[0], "property"), content: getAttr(match[0], "content")
         }));
         const description = metaTags.find(item => (item.name || "").toLowerCase() === "description")?.content || null;
-        const languageMatch = html.match(/<html\\b[^>]*\\blang\\s*=\\s*["']?([^\\s"' >]+)/i);
-        const headings = collect(html, /<h([1-6])\\b[^>]*>([\\s\\S]*?)<\\/h\\1\\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 180) }));
-        const links = collect(html, /<a\\b[^>]*>([\\s\\S]*?)<\\/a\\s*>/gi, match => ({
+        const languageMatch = html.match(/<html\b[^>]*\blang\s*=\s*["']?([^\s"' >]+)/i);
+        const headings = collect(html, /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 180) }));
+        const links = collect(html, /<a\b[^>]*>([\s\S]*?)<\/a\s*>/gi, match => ({
           text: cleanText(match[1], 100), href: getAttr(match[0], "href"),
           hasAccessibleName: Boolean(cleanText(match[1]) || getAttr(match[0], "aria-label") || getAttr(match[0], "title"))
         }));
-        const images = collect(html, /<img\\b[^>]*>/gi, match => ({
+        const images = collect(html, /<img\b[^>]*>/gi, match => ({
           alt: getAttr(match[0], "alt"), src: getAttr(match[0], "src"), hasAlt: getAttr(match[0], "alt") !== null
         }));
-        const stylesheets = collect(html, /<link\\b[^>]*>/gi, match => (getAttr(match[0], "rel") || "").toLowerCase() === "stylesheet" ? getAttr(match[0], "href") : null).filter(Boolean);
+        const stylesheets = collect(html, /<link\b[^>]*>/gi, match => (getAttr(match[0], "rel") || "").toLowerCase() === "stylesheet" ? getAttr(match[0], "href") : null).filter(Boolean);
         const h1Count = headings.filter(item => item.level === 1).length;
         const missingAltCount = images.filter(item => !item.hasAlt).length;
         const unnamedLinkCount = links.filter(item => !item.hasAccessibleName).length;
@@ -81,7 +81,7 @@ export default {
             requestedUrl: SITE_URL, finalUrl: response.url || SITE_URL, httpStatus: response.status, contentType,
             language: languageMatch ? languageMatch[1] : null, title: titleMatch ? cleanText(titleMatch[1]) : null,
             description: description ? cleanText(description) : null, htmlBytes: new TextEncoder().encode(html).length,
-            counts: { headings: countMatches(html, /<h[1-6]\\b/gi), links: countMatches(html, /<a\\b/gi), images: countMatches(html, /<img\\b/gi), forms: countMatches(html, /<form\\b/gi), scripts: countMatches(html, /<script\\b/gi), stylesheets: stylesheets.length }
+            counts: { headings: countMatches(html, /<h[1-6]\b/gi), links: countMatches(html, /<a\b/gi), images: countMatches(html, /<img\b/gi), forms: countMatches(html, /<form\b/gi), scripts: countMatches(html, /<script\b/gi), stylesheets: stylesheets.length }
           },
           details: { headings, links, images, meta: metaTags.slice(0, MAX_ITEMS), stylesheets },
           checks: { h1Count, missingAltCount, unnamedLinkCount, issueCount: issues.length, issues },
