@@ -178,7 +178,7 @@ export default {
             } catch { return null; }
           })
           .filter(Boolean);
-        const targets = [root.toString(), ...new Set(discovered)].slice(0, 12);
+        const targets = [...new Set([root.toString(), ...discovered])].slice(0, 12);
         const pages = [];
         for (const target of targets) {
           try {
