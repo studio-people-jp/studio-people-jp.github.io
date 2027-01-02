@@ -34,11 +34,11 @@ function json(data, status = 200) {
 }
 
 function buildImprovementReport(html, inspectedAt) {
-  const descriptionMatch = html.match(/<meta\\b(?=[^>]*\\bname\\s*=\\s*["']description["'])[^>]*>/i);
+  const descriptionMatch = html.match(/<meta\b(?=[^>]*\bname\s*=\s*["']description["'])[^>]*>/i);
   const description = descriptionMatch ? getAttr(descriptionMatch[0], "content") : null;
-  const headings = collect(html, /<h([1-6])\\b[^>]*>([\\s\\S]*?)<\\/h\\1\\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 180) }));
-  const images = collect(html, /<img\\b[^>]*>/gi, match => ({ hasAlt: getAttr(match[0], "alt") !== null }));
-  const links = collect(html, /<a\\b[^>]*>([\\s\\S]*?)<\\/a\\s*>/gi, match => ({
+  const headings = collect(html, /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 180) }));
+  const images = collect(html, /<img\b[^>]*>/gi, match => ({ hasAlt: getAttr(match[0], "alt") !== null }));
+  const links = collect(html, /<a\b[^>]*>([\s\S]*?)<\/a\s*>/gi, match => ({
     hasAccessibleName: Boolean(cleanText(match[1]) || getAttr(match[0], "aria-label") || getAttr(match[0], "title"))
   }));
   const h1Count = headings.filter(item => item.level === 1).length;
