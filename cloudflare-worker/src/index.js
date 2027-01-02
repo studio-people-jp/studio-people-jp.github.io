@@ -92,6 +92,14 @@ export default {
               htmlMetaCharset: (html.match(/<meta\b[^>]*charset\s*=\s*["']?([^\s"'/>]+)/i) || [])[1] || null
             },
             title: titleMatch ? cleanText(titleMatch[1]) : null,
+            diagnostics: {
+              expectedJapaneseTextPresent: html.includes("文房具を、"),
+              expectedHeroTextPresent: html.includes("ちょっと深く。"),
+              mojibakePatternPresent: /譁|縺|繧|蜈ｷ/.test(html),
+              responseEtag: response.headers.get("etag"),
+              responseLastModified: response.headers.get("last-modified"),
+              responseCacheControl: response.headers.get("cache-control")
+            },
             description: description ? cleanText(description) : null, htmlBytes: new TextEncoder().encode(html).length,
             counts: { headings: countMatches(html, /<h[1-6]\b/gi), links: countMatches(html, /<a\b/gi), images: countMatches(html, /<img\b/gi), forms: countMatches(html, /<form\b/gi), scripts: countMatches(html, /<script\b/gi), stylesheets: stylesheets.length }
           },
