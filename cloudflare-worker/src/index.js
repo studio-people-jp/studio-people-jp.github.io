@@ -33,6 +33,92 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }
 
+function buildImprovementReport(html, inspectedAt) {
+  const descriptionMatch = html.match(/<meta\\b(?=[^>]*\\bname\\s*=\\s*["']description["'])[^>]*>/i);
+  const description = descriptionMatch ? getAttr(descriptionMatch[0], "content") : null;
+  const headings = collect(html, /<h([1-6])\\b[^>]*>([\\s\\S]*?)<\\/h\\1\\s*>/gi, match => ({ level: Number(match[1]), text: cleanText(match[2], 180) }));
+  const images = collect(html, /<img\\b[^>]*>/gi, match => ({ hasAlt: getAttr(match[0], "alt") !== null }));
+  const links = collect(html, /<a\\b[^>]*>([\\s\\S]*?)<\\/a\\s*>/gi, match => ({
+    hasAccessibleName: Boolean(cleanText(match[1]) || getAttr(match[0], "aria-label") || getAttr(match[0], "title"))
+  }));
+  const h1Count = headings.filter(item => item.level === 1).length;
+  const missingAltCount = images.filter(item => !item.hasAlt).length;
+  const unnamedLinkCount = links.filter(item => !item.hasAccessibleName).length;
+  const findings = [];
+
+  if (!description) findings.push({
+    id: "SEO-001",
+    priority: "P2",
+    category: "SEO",
+    title: "Meta description is missing",
+    evidence: "No meta name=description tag was found in the homepage HTML.",
+    recommendation: "Add a concise, page-specific description that accurately summarizes the site. Review the wording before publishing."
+  });
+  if (h1Count === 0) findings.push({
+    id: "SEM-001",
+    priority: "P2",
+    category: "Structure",
+    title: "No H1 heading found",
+    evidence: "The homepage contains zero H1 elements.",
+    recommendation: "Add one clear primary heading that describes the homepage."
+  });
+  if (h1Count > 1) findings.push({
+    id: "SEM-002",
+    priority: "P3",
+    category: "Structure",
+    title: "Multiple H1 headings found",
+    evidence: `The homepage contains ${h1Count} H1 elements.`,
+    recommendation: "Review the heading hierarchy and use a single primary page heading where appropriate."
+  });
+  if (missingAltCount > 0) findings.push({
+    id: "A11Y-001",
+    priority: "P2",
+    category: "Accessibility",
+    title: "Images without an alt attribute",
+    evidence: `${missingAltCount} of ${images.length} images have no alt attribute.`,
+    recommendation: "Add meaningful alternative text to informative images; use an empty alt value for decorative images."
+  });
+  if (unnamedLinkCount > 0) findings.push({
+    id: "A11Y-002",
+    priority: "P2",
+    category: "Accessibility",
+    title: "Links without an accessible name",
+    evidence: `${unnamedLinkCount} of ${links.length} links have no detectable text, aria-label, or title.`,
+    recommendation: "Give each link a concise accessible name, including image-only links."
+  });
+
+  const priorityOrder = { P1: 1, P2: 2, P3: 3 };
+  findings.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+  return {
+    reportVersion: "1.0",
+    generatedAt: inspectedAt,
+    site: SITE_URL,
+    mode: "read-only",
+    summary: {
+      findingCount: findings.length,
+      p1: findings.filter(item => item.priority === "P1").length,
+      p2: findings.filter(item => item.priority === "P2").length,
+      p3: findings.filter(item => item.priority === "P3").length,
+      overallStatus: findings.length ? "improvements_available" : "no_automated_issues_found"
+    },
+    findings,
+    inspection: {
+      h1Count,
+      imageCount: images.length,
+      imagesMissingAlt: missingAltCount,
+      linkCount: links.length,
+      linksWithoutAccessibleName: unnamedLinkCount,
+      metaDescriptionPresent: Boolean(description)
+    },
+    limitations: [
+      "This is a rule-based technical scan, not an AI or human design review.",
+      "It checks the homepage HTML only; linked pages and visual rendering are not inspected.",
+      "Recommendations are proposals. No repository or website files are modified."
+    ],
+    safety: { repositoryRead: false, repositoryWrite: false, siteWrite: false, aiAnalysis: false }
+  };
+}
+
 export default {
   async fetch(request) {
     const url = new URL(request.url);
@@ -40,6 +126,20 @@ export default {
 
     if (url.pathname === "/health") {
       return json({ ok: true, service: "studio-people-intelligence", mode: "read-only-site-inspection", timestamp: new Date().toISOString() });
+    }
+
+    if (url.pathname === "/report") {
+      try {
+        const response = await fetch(SITE_URL, { method: "GET", redirect: "follow", headers: { Accept: "text/html" }, signal: AbortSignal.timeout(10000) });
+        const contentType = response.headers.get("content-type") || "";
+        if (!response.ok) return json({ ok: false, target: SITE_URL, httpStatus: response.status, error: "upstream_request_failed" }, 502);
+        if (!contentType.includes("text/html")) return json({ ok: false, target: SITE_URL, contentType, error: "unexpected_content_type" }, 502);
+        const html = await response.text();
+        const inspectedAt = new Date().toISOString();
+        return json({ ok: true, service: "studio-people-intelligence", mode: "read-only-improvement-report", ...buildImprovementReport(html, inspectedAt) });
+      } catch (error) {
+        return json({ ok: false, target: SITE_URL, error: "report_generation_failed", detail: error instanceof Error ? error.message : "Unknown error" }, 502);
+      }
     }
 
     if (url.pathname === "/inspect") {
@@ -117,6 +217,6 @@ export default {
       }
     }
 
-    return json({ service: "studio-people-intelligence", status: "running", endpoints: ["/health", "/inspect"], message: "Read-only detailed homepage inspection is available at /inspect." });
+    return json({ service: "studio-people-intelligence", status: "running", endpoints: ["/health", "/inspect", "/report"], message: "Read-only inspection is available at /inspect; prioritized improvement reports are available at /report." });
   }
 };
